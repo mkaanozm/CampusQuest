@@ -1,10 +1,12 @@
 package com.campusquest.app
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -21,6 +23,7 @@ class TasksActivity : AppCompatActivity() {
     private lateinit var taskProgressBar: ProgressBar
 
     private var isSaving = false
+    private var selectedTaskId: Int? = null
 
     private val taskCardIds = mapOf(
         1 to R.id.taskCard1,
@@ -44,18 +47,56 @@ class TasksActivity : AppCompatActivity() {
         8 to R.id.tvTask8Status
     )
 
+    // QR tarayıcı sonucunu yakala
+    private val qrScannerLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+
+            val taskId = selectedTaskId
+            selectedTaskId = null
+
+            if (result.resultCode == RESULT_OK && taskId != null) {
+
+                val qrContent = result.data
+                    ?.getStringExtra("QR_CONTENT")
+
+                if (qrContent != null) {
+                    validateQrCode(taskId, qrContent)
+                } else {
+                    Toast.makeText(
+                        this,
+                        "QR kod okunamadı.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+
+            } else {
+                Toast.makeText(
+                    this,
+                    "QR taraması iptal edildi.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         setContentView(R.layout.activity_tasks)
 
-        val tasksScroll = findViewById<ScrollView>(R.id.tasksScroll)
+        val tasksScroll = findViewById<ScrollView>(
+            R.id.tasksScroll
+        )
 
         val initialLeft = tasksScroll.paddingLeft
         val initialTop = tasksScroll.paddingTop
         val initialRight = tasksScroll.paddingRight
         val initialBottom = tasksScroll.paddingBottom
 
-        ViewCompat.setOnApplyWindowInsetsListener(tasksScroll) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(
+            tasksScroll
+        ) { view, insets ->
 
             val systemBars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars()
@@ -76,7 +117,6 @@ class TasksActivity : AppCompatActivity() {
         tvTaskProgress = findViewById(R.id.tvTaskProgress)
         taskProgressBar = findViewById(R.id.taskProgressBar)
 
-        // Ana sayfaya dönüş
         findViewById<TextView>(R.id.btnBack).setOnClickListener {
             finish()
         }
@@ -92,12 +132,12 @@ class TasksActivity : AppCompatActivity() {
         }
     }
 
+    // GÖREVLERİ YÜKLE
     private fun loadTasks() {
 
         lifecycleScope.launch {
 
             try {
-
                 val tasks = database.taskDao().getAllTasks()
 
                 updateProgress(tasks)
@@ -117,9 +157,12 @@ class TasksActivity : AppCompatActivity() {
         }
     }
 
+    // İLERLEME DURUMU
     private fun updateProgress(tasks: List<Task>) {
 
-        val completedCount = tasks.count { it.isCompleted }
+        val completedCount = tasks.count {
+            it.isCompleted
+        }
 
         tvTaskProgress.text = "$completedCount / 8 Görev"
 
@@ -127,6 +170,7 @@ class TasksActivity : AppCompatActivity() {
         taskProgressBar.progress = completedCount.coerceIn(0, 8)
     }
 
+    // GÖREV KARTLARINI AYARLA
     private fun setupTaskCard(task: Task) {
 
         val cardId = taskCardIds[task.id] ?: return
@@ -140,9 +184,10 @@ class TasksActivity : AppCompatActivity() {
         card.isClickable = true
         card.isFocusable = true
 
+        // Normal dokunma
         card.setOnClickListener {
 
-            if (isSaving) {
+            if (isSaving || selectedTaskId != null) {
                 return@setOnClickListener
             }
 
@@ -155,12 +200,63 @@ class TasksActivity : AppCompatActivity() {
                 ).show()
 
             } else {
-
-                completeTask(task.id, statusView)
+                openQrScanner(task.id)
             }
+        }
+
+        // TEST MODU: Uzun basınca QR tarayıcı açılır
+        card.setOnLongClickListener {
+
+            if (!isSaving && selectedTaskId == null) {
+                openQrScanner(task.id)
+            }
+
+            true
         }
     }
 
+    // QR TARAYICIYI AÇ
+    private fun openQrScanner(taskId: Int) {
+
+        selectedTaskId = taskId
+
+        val intent = Intent(
+            this,
+            QrScannerActivity::class.java
+        )
+
+        qrScannerLauncher.launch(intent)
+    }
+
+    // QR KODUNU DOĞRULA
+    private fun validateQrCode(
+        taskId: Int,
+        scannedCode: String
+    ) {
+
+        val expectedCode = "CAMPUSQUEST_TASK_$taskId"
+
+        if (scannedCode.trim() == expectedCode) {
+
+            Toast.makeText(
+                this,
+                "QR kod doğrulandı!",
+                Toast.LENGTH_SHORT
+            ).show()
+
+            completeTask(taskId)
+
+        } else {
+
+            Toast.makeText(
+                this,
+                "Yanlış QR kod! Bu görev için geçerli değil.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    // GÖREV DURUMUNU GÜNCELLE
     private fun updateTaskStatus(
         statusView: TextView,
         task: Task
@@ -169,73 +265,70 @@ class TasksActivity : AppCompatActivity() {
         if (task.isCompleted) {
 
             statusView.text = "✓ Tamamlandı"
-            statusView.setTextColor(getColor(R.color.success))
+            statusView.setTextColor(
+                getColor(R.color.success)
+            )
 
         } else {
 
             statusView.text = "+${task.points} XP"
-            statusView.setTextColor(getColor(R.color.accent))
+            statusView.setTextColor(
+                getColor(R.color.accent)
+            )
         }
     }
 
-    private fun completeTask(
-        taskId: Int,
-        statusView: TextView
-    ) {
+    // DOĞRULANAN GÖREVİ TAMAMLA VE XP VER
+    private fun completeTask(taskId: Int) {
 
-        // Coroutine başlamadan kilitle
         if (isSaving) return
+
         isSaving = true
 
         lifecycleScope.launch {
 
             try {
 
-                // ÖNEMLİ: Eski kart bilgisini değil,
-                // veritabanındaki güncel görevi oku.
-                val tasksBefore = database.taskDao().getAllTasks()
-                val currentTask = tasksBefore.firstOrNull {
-                    it.id == taskId
-                }
+                val currentTask = database.taskDao()
+                    .getAllTasks()
+                    .firstOrNull { it.id == taskId }
 
                 if (currentTask == null) {
+
                     Toast.makeText(
                         this@TasksActivity,
                         "Görev bulunamadı.",
                         Toast.LENGTH_SHORT
                     ).show()
+
                     return@launch
                 }
 
-                // Görev daha önce tamamlanmışsa XP verme
+                // Tamamlanmış görevden tekrar XP kazanılamaz
                 if (currentTask.isCompleted) {
-
-                    updateTaskStatus(statusView, currentTask)
 
                     Toast.makeText(
                         this@TasksActivity,
-                        "Bu görevi zaten tamamladın!",
-                        Toast.LENGTH_SHORT
+                        "QR kod doğru ancak bu görev zaten tamamlanmış. XP tekrar verilmedi.",
+                        Toast.LENGTH_LONG
                     ).show()
 
                     return@launch
                 }
 
-                // Görevi tamamla
                 val updatedTask = currentTask.copy(
                     isCompleted = true
                 )
 
                 database.taskDao().updateTask(updatedTask)
 
-                // Güncel görevleri yeniden oku
-                val updatedTasks = database.taskDao().getAllTasks()
+                val updatedTasks = database.taskDao()
+                    .getAllTasks()
 
                 val completedCount = updatedTasks.count {
                     it.isCompleted
                 }
 
-                // Kullanıcı bilgilerini oku
                 val userDao = database.userDao()
 
                 val user = userDao.getUser() ?: User(
@@ -243,7 +336,6 @@ class TasksActivity : AppCompatActivity() {
                     completedTasks = 0
                 )
 
-                // XP yalnızca ilk tamamlamada eklenir
                 val updatedUser = user.copy(
                     totalPoints = user.totalPoints + currentTask.points,
                     completedTasks = completedCount
@@ -251,14 +343,19 @@ class TasksActivity : AppCompatActivity() {
 
                 userDao.updateUser(updatedUser)
 
-                // Ekranı güncelle
-                updateTaskStatus(statusView, updatedTask)
                 updateProgress(updatedTasks)
+
+                val statusId = taskStatusIds[taskId]
+
+                if (statusId != null) {
+                    val statusView = findViewById<TextView>(statusId)
+                    updateTaskStatus(statusView, updatedTask)
+                }
 
                 Toast.makeText(
                     this@TasksActivity,
                     "+${currentTask.points} XP kazandın!",
-                    Toast.LENGTH_SHORT
+                    Toast.LENGTH_LONG
                 ).show()
 
             } catch (e: Exception) {

@@ -12,6 +12,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.campusquest.app.data.AppDatabase
+import com.campusquest.app.data.Badge
 import com.campusquest.app.data.Task
 import com.campusquest.app.data.User
 import kotlinx.coroutines.launch
@@ -20,8 +21,6 @@ class MainActivity : AppCompatActivity() {
 
     private var totalPoints = 120
     private var completedTasks = 0
-
-    private val completedTaskIds = mutableSetOf<Int>()
 
     private lateinit var tvPoints: TextView
     private lateinit var tvLevel: TextView
@@ -32,7 +31,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var database: AppDatabase
 
     private var currentUser = User()
-    private var isSaving = false
     private var isDataLoaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,10 +39,13 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
-        // Ana ScrollView
         scrollView = findViewById(R.id.main)
 
-        // Sistem ekran boşlukları
+        val initialLeft = scrollView.paddingLeft
+        val initialTop = scrollView.paddingTop
+        val initialRight = scrollView.paddingRight
+        val initialBottom = scrollView.paddingBottom
+
         ViewCompat.setOnApplyWindowInsetsListener(
             scrollView
         ) { view, insets ->
@@ -54,29 +55,26 @@ class MainActivity : AppCompatActivity() {
             )
 
             view.setPadding(
-                systemBars.left,
-                systemBars.top,
-                systemBars.right,
-                systemBars.bottom
+                initialLeft + systemBars.left,
+                initialTop + systemBars.top,
+                initialRight + systemBars.right,
+                initialBottom + systemBars.bottom
             )
 
             insets
         }
 
-        // Arayüz elemanları
         tvPoints = findViewById(R.id.tvPoints)
         tvLevel = findViewById(R.id.tvLevel)
         progressLevel = findViewById(R.id.progressLevel)
         tvCompletedTasks = findViewById(R.id.tvCompletedTasks)
 
-        // Veritabanı
         database = AppDatabase.getDatabase(this)
 
         setupNavigation()
         initializeDatabase()
     }
 
-    // EKRANA GERİ DÖNÜLDÜĞÜNDE VERİLERİ YENİLE
     override fun onResume() {
         super.onResume()
 
@@ -99,23 +97,19 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<TextView>(R.id.navAchievements).setOnClickListener {
-            Toast.makeText(
-                this,
-                "Başarılar ekranını sıradaki aşamada oluşturacağız!",
-                Toast.LENGTH_SHORT
-            ).show()
+            startActivity(
+                Intent(this, AchievementsActivity::class.java)
+            )
         }
 
         findViewById<TextView>(R.id.navProfile).setOnClickListener {
-            Toast.makeText(
-                this,
-                "Profil ekranını sıradaki aşamada oluşturacağız!",
-                Toast.LENGTH_SHORT
-            ).show()
+            startActivity(
+                Intent(this, ProfileActivity::class.java)
+            )
         }
     }
 
-    // VERİTABANI VE 8 GÖREVİ BAŞLAT
+    // VERİTABANI BAŞLATMA
     private fun initializeDatabase() {
 
         lifecycleScope.launch {
@@ -137,58 +131,52 @@ class MainActivity : AppCompatActivity() {
                     userDao.insertUser(user)
                 }
 
-                // Varsayılan görevler
-                val defaultTasks = listOf(
+                currentUser = user
+                totalPoints = user.totalPoints
 
+                val defaultTasks = listOf(
                     Task(
                         id = 1,
                         title = "Kütüphaneyi ziyaret et",
                         description = "Kampüs kütüphanesini keşfet",
                         points = 20
                     ),
-
                     Task(
                         id = 2,
                         title = "Bir öğrenci kulübünü keşfet",
                         description = "Yeni bir öğrenci kulübü tanı",
                         points = 30
                     ),
-
                     Task(
                         id = 3,
                         title = "Spor alanını keşfet",
                         description = "Kampüs spor alanlarını ziyaret et",
                         points = 20
                     ),
-
                     Task(
                         id = 4,
                         title = "Kampüs kafeteryasını keşfet",
                         description = "Kampüs kafeteryasını ziyaret et",
                         points = 15
                     ),
-
                     Task(
                         id = 5,
                         title = "Akademik etkinliğe katıl",
                         description = "Bir akademik etkinliği takip et",
                         points = 40
                     ),
-
                     Task(
                         id = 6,
                         title = "Laboratuvarı ziyaret et",
                         description = "Kampüs laboratuvarını keşfet",
                         points = 25
                     ),
-
                     Task(
                         id = 7,
                         title = "Yeni bir arkadaş edin",
                         description = "Kampüste yeni biriyle tanış",
                         points = 30
                     ),
-
                     Task(
                         id = 8,
                         title = "Kampüs etkinliğine katıl",
@@ -197,77 +185,32 @@ class MainActivity : AppCompatActivity() {
                     )
                 )
 
-                // Eksik görevleri ekle, mevcut kayıtları koru
                 val existingTasks = taskDao.getAllTasks()
-                val existingTaskIds = existingTasks.map { it.id }.toSet()
+                val existingIds = existingTasks.map { it.id }.toSet()
 
                 val missingTasks = defaultTasks.filter {
-                    it.id !in existingTaskIds
+                    it.id !in existingIds
                 }
 
                 if (missingTasks.isNotEmpty()) {
                     taskDao.insertTasks(missingTasks)
                 }
 
-                // Güncel kullanıcı ve görevleri oku
-                var updatedUser = userDao.getUser() ?: user
                 val tasks = taskDao.getAllTasks()
 
-                val actualCompletedCount = tasks.count {
+                completedTasks = tasks.count {
                     it.isCompleted
                 }
 
-                // Önceki çift XP hatasından kalan 30 XP'yi
-                // yalnızca bir kez düzelt.
-                val preferences = getSharedPreferences(
-                    "campusquest_settings",
-                    MODE_PRIVATE
+                currentUser = currentUser.copy(
+                    completedTasks = completedTasks
                 )
 
-                val xpCorrectionApplied = preferences.getBoolean(
-                    "xp_correction_30_applied",
-                    false
-                )
+                userDao.updateUser(currentUser)
 
-                if (
-                    !xpCorrectionApplied &&
-                    updatedUser.totalPoints == 300 &&
-                    actualCompletedCount == 6
-                ) {
+                totalPoints = currentUser.totalPoints
 
-                    updatedUser = updatedUser.copy(
-                        totalPoints = 270,
-                        completedTasks = actualCompletedCount
-                    )
-
-                    userDao.updateUser(updatedUser)
-
-                    preferences.edit()
-                        .putBoolean("xp_correction_30_applied", true)
-                        .apply()
-                }
-
-                currentUser = updatedUser
-                totalPoints = updatedUser.totalPoints
-                completedTasks = actualCompletedCount
-
-                // Kullanıcı tablosundaki görev sayısını eşitle
-                if (currentUser.completedTasks != completedTasks) {
-
-                    currentUser = currentUser.copy(
-                        completedTasks = completedTasks
-                    )
-
-                    userDao.updateUser(currentUser)
-                }
-
-                // Tamamlanan görevleri kaydet
-                completedTaskIds.clear()
-
-                tasks.filter { it.isCompleted }.forEach {
-                    completedTaskIds.add(it.id)
-                }
-
+                syncBadges()
                 updateHomeTaskCards(tasks)
                 updateLevelUI()
 
@@ -284,7 +227,74 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ANA SAYFA VERİLERİNİ YENİLE
+    // ROZETLERİ SENKRONİZE ET
+    private suspend fun syncBadges() {
+
+        val badgeDao = database.badgeDao()
+
+        val defaultBadges = listOf(
+            Badge(
+                id = 1,
+                title = "İlk Adım",
+                description = "İlk kampüs görevini tamamla."
+            ),
+            Badge(
+                id = 2,
+                title = "Kampüs Kaşifi",
+                description = "3 kampüs görevini tamamla."
+            ),
+            Badge(
+                id = 3,
+                title = "Usta Kaşif",
+                description = "5 kampüs görevini tamamla."
+            ),
+            Badge(
+                id = 4,
+                title = "XP Avcısı",
+                description = "250 XP kazan."
+            ),
+            Badge(
+                id = 5,
+                title = "Kampüs Ustası",
+                description = "8 görevin tamamını bitir."
+            ),
+            Badge(
+                id = 6,
+                title = "Efsane Kaşif",
+                description = "450 XP kazan."
+            )
+        )
+
+        badgeDao.insertBadges(defaultBadges)
+
+        val conditions = mapOf(
+            1 to (completedTasks >= 1),
+            2 to (completedTasks >= 3),
+            3 to (completedTasks >= 5),
+            4 to (totalPoints >= 250),
+            5 to (completedTasks >= 8),
+            6 to (totalPoints >= 450)
+        )
+
+        val savedBadges = badgeDao.getAllBadges()
+
+        savedBadges.forEach { badge ->
+
+            val shouldUnlock = conditions[badge.id] == true
+
+            if (shouldUnlock && !badge.isUnlocked) {
+
+                badgeDao.updateBadge(
+                    badge.copy(
+                        isUnlocked = true,
+                        unlockedAt = System.currentTimeMillis()
+                    )
+                )
+            }
+        }
+    }
+
+    // ANA SAYFAYI YENİLE
     private fun refreshHomeData() {
 
         lifecycleScope.launch {
@@ -303,22 +313,13 @@ class MainActivity : AppCompatActivity() {
                     it.isCompleted
                 }
 
-                // Görev sayısını kullanıcı kaydıyla eşitle
-                if (currentUser.completedTasks != completedTasks) {
+                currentUser = currentUser.copy(
+                    completedTasks = completedTasks
+                )
 
-                    currentUser = currentUser.copy(
-                        completedTasks = completedTasks
-                    )
+                database.userDao().updateUser(currentUser)
 
-                    database.userDao().updateUser(currentUser)
-                }
-
-                completedTaskIds.clear()
-
-                tasks.filter { it.isCompleted }.forEach {
-                    completedTaskIds.add(it.id)
-                }
-
+                syncBadges()
                 updateHomeTaskCards(tasks)
                 updateLevelUI()
 
@@ -333,7 +334,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ANA SAYFA GÖREV KARTLARINI GÜNCELLE
+    // ANA SAYFA GÖREV KARTLARI
     private fun updateHomeTaskCards(tasks: List<Task>) {
 
         tasks.firstOrNull { it.id == 1 }?.let {
@@ -349,7 +350,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // GÖREV TIKLAMA
+    // GÖREV KARTINA TIKLAMA
+    // XP doğrudan ana sayfadan verilmiyor.
+    // Kullanıcı QR doğrulaması için Görevler sayfasına yönlendiriliyor.
     private fun setupTask(taskView: TextView, task: Task) {
 
         taskView.isClickable = true
@@ -358,132 +361,19 @@ class MainActivity : AppCompatActivity() {
         if (task.isCompleted) {
 
             taskView.text = "✓ ${task.title} - Tamamlandı"
-
-            taskView.setTextColor(
-                getColor(R.color.success)
-            )
+            taskView.setTextColor(getColor(R.color.success))
 
         } else {
 
             taskView.text = "${task.title}   +${task.points} XP"
-
-            taskView.setTextColor(
-                getColor(R.color.text_primary)
-            )
+            taskView.setTextColor(getColor(R.color.text_primary))
         }
 
         taskView.setOnClickListener {
 
-            if (isSaving) {
-                return@setOnClickListener
-            }
-
-            if (task.id in completedTaskIds) {
-
-                Toast.makeText(
-                    this,
-                    "Bu görevi zaten tamamladın!",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-            } else {
-
-                completeTask(taskView, task)
-            }
-        }
-    }
-
-    // GÖREV TAMAMLAMA VE XP KAZANMA
-    private fun completeTask(taskView: TextView, task: Task) {
-
-        if (isSaving) return
-
-        isSaving = true
-
-        lifecycleScope.launch {
-
-            try {
-
-                // Veritabanındaki güncel görevi kontrol et
-                val currentTask = database.taskDao()
-                    .getAllTasks()
-                    .firstOrNull { it.id == task.id }
-
-                if (currentTask == null) {
-                    return@launch
-                }
-
-                // Önceden tamamlandıysa tekrar XP verme
-                if (currentTask.isCompleted) {
-
-                    completedTaskIds.add(currentTask.id)
-
-                    taskView.text =
-                        "✓ ${currentTask.title} - Tamamlandı"
-
-                    taskView.setTextColor(
-                        getColor(R.color.success)
-                    )
-
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Bu görevi zaten tamamladın!",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    return@launch
-                }
-
-                // Görevi tamamla
-                val updatedTask = currentTask.copy(
-                    isCompleted = true
-                )
-
-                database.taskDao().updateTask(updatedTask)
-
-                val tasks = database.taskDao().getAllTasks()
-
-                completedTasks = tasks.count {
-                    it.isCompleted
-                }
-
-                completedTaskIds.clear()
-
-                tasks.filter { it.isCompleted }.forEach {
-                    completedTaskIds.add(it.id)
-                }
-
-                // XP ekle
-                totalPoints += currentTask.points
-
-                currentUser = currentUser.copy(
-                    totalPoints = totalPoints,
-                    completedTasks = completedTasks
-                )
-
-                database.userDao().updateUser(currentUser)
-
-                updateHomeTaskCards(tasks)
-                updateLevelUI()
-
-                Toast.makeText(
-                    this@MainActivity,
-                    "+${currentTask.points} XP kazandın!",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-            } catch (e: Exception) {
-
-                Toast.makeText(
-                    this@MainActivity,
-                    "Kayıt sırasında hata oluştu: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-
-            } finally {
-
-                isSaving = false
-            }
+            startActivity(
+                Intent(this, TasksActivity::class.java)
+            )
         }
     }
 
@@ -503,7 +393,6 @@ class MainActivity : AppCompatActivity() {
         var currentLevelIndex = 0
 
         for (i in levels.indices) {
-
             if (totalPoints >= levels[i].first) {
                 currentLevelIndex = i
             }
@@ -516,7 +405,7 @@ class MainActivity : AppCompatActivity() {
 
         if (currentLevelIndex < levels.lastIndex) {
 
-            val currentPoints = currentLevel.first
+            val currentPoints = levels[currentLevelIndex].first
             val nextPoints = levels[currentLevelIndex + 1].first
 
             val requiredPoints = nextPoints - currentPoints

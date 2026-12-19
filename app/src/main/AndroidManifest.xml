@@ -2,6 +2,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Kamera izni -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Kamera donanımı -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -10,9 +18,25 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.CampusQuest">
+        android:theme="@style/Theme.CampusQuest"
+        tools:targetApi="31">
 
-        <!-- ANA EKRAN -->
+        <activity
+            android:name=".QrScannerActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ProfileActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AchievementsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".TasksActivity"
+            android:exported="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -24,11 +48,6 @@
             </intent-filter>
 
         </activity>
-
-        <!-- GÖREVLER EKRANI -->
-        <activity
-            android:name=".TasksActivity"
-            android:exported="false" />
 
     </application>
 
