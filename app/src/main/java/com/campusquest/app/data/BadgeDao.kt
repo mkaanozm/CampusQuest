@@ -20,4 +20,7 @@ interface BadgeDao {
 
     @Query("SELECT * FROM badges WHERE id = :badgeId")
     suspend fun getBadge(badgeId: Int): Badge?
+
+    @Query("DELETE FROM badges")
+    suspend fun deleteAllBadges()
 }

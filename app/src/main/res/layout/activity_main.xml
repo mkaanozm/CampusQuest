@@ -8,7 +8,6 @@
     android:orientation="vertical"
     android:fitsSystemWindows="true">
 
-    <!-- SCROLLABLE CONTENT -->
     <ScrollView
         android:id="@+id/main"
         android:layout_width="match_parent"
@@ -23,7 +22,6 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- HEADER -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -34,10 +32,11 @@
                 android:letterSpacing="0.12" />
 
             <TextView
+                android:id="@+id/tvGreeting"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
-                android:text="Merhaba, Kaşif! 👋"
+                android:text="Merhaba! 👋"
                 android:textColor="@color/text_primary"
                 android:textSize="27sp"
                 android:textStyle="bold" />
@@ -50,7 +49,6 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
 
-            <!-- POINTS CARD -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -108,7 +106,6 @@
 
             </LinearLayout>
 
-            <!-- DAILY PROGRESS -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -159,7 +156,6 @@
 
             </LinearLayout>
 
-            <!-- TASKS -->
             <TextView
                 android:id="@+id/tvTasksTitle"
                 android:layout_width="wrap_content"
@@ -170,7 +166,6 @@
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
-            <!-- LIBRARY TASK -->
             <TextView
                 android:id="@+id/taskLibrary"
                 android:layout_width="match_parent"
@@ -182,7 +177,6 @@
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
-            <!-- CLUB TASK -->
             <TextView
                 android:id="@+id/taskClub"
                 android:layout_width="match_parent"
@@ -194,7 +188,6 @@
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
-            <!-- SPORTS TASK -->
             <TextView
                 android:id="@+id/taskSports"
                 android:layout_width="match_parent"
@@ -206,7 +199,6 @@
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
-            <!-- BOTTOM SPACING -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="20dp" />
@@ -215,7 +207,6 @@
 
     </ScrollView>
 
-    <!-- FIXED BOTTOM NAVIGATION -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

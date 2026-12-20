@@ -59,6 +59,29 @@
                 android:textSize="14sp" />
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Ad Soyad"
+                android:visibility="gone"
+                app:boxBackgroundMode="outline"
+                app:boxBackgroundColor="@color/surface"
+                app:boxStrokeColor="@color/primary_light"
+                app:hintTextColor="@color/text_secondary"
+                app:startIconDrawable="@android:drawable/ic_menu_edit"
+                app:startIconTint="@color/primary_light">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapWords"
+                    android:textColor="@color/text_primary"
+                    android:maxLines="1" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="E-posta adresi"
@@ -76,6 +99,7 @@
                     android:inputType="textEmailAddress"
                     android:textColor="@color/text_primary"
                     android:maxLines="1" />
+
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
@@ -99,6 +123,7 @@
                     android:inputType="textPassword"
                     android:textColor="@color/text_primary"
                     android:maxLines="1" />
+
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
@@ -124,6 +149,7 @@
                     android:inputType="textPassword"
                     android:textColor="@color/text_primary"
                     android:maxLines="1" />
+
             </com.google.android.material.textfield.TextInputLayout>
 
             <TextView
@@ -194,6 +220,7 @@
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:padding="4dp" />
+
             </LinearLayout>
 
         </LinearLayout>

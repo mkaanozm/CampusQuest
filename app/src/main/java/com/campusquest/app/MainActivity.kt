@@ -20,9 +20,10 @@ import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
-    private var totalPoints = 120
+    private var totalPoints = 0
     private var completedTasks = 0
 
+    private lateinit var tvGreeting: TextView
     private lateinit var tvPoints: TextView
     private lateinit var tvLevel: TextView
     private lateinit var progressLevel: ProgressBar
@@ -31,14 +32,28 @@ class MainActivity : AppCompatActivity() {
     private lateinit var scrollView: ScrollView
     private lateinit var database: AppDatabase
 
-    private var currentUser = User()
+    private var currentUser = User(
+        totalPoints = 0,
+        completedTasks = 0,
+        level = 1
+    )
+
     private var isDataLoaded = false
+
+    private val auth by lazy {
+        FirebaseAuth.getInstance()
+    }
+
+    private val preferences by lazy {
+        getSharedPreferences("campusquest_account", MODE_PRIVATE)
+    }
+
+    private val ownerKey = "room_owner_uid"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Oturum kontrolü
-        if (FirebaseAuth.getInstance().currentUser == null) {
+        if (auth.currentUser == null) {
             openLoginActivity()
             return
         }
@@ -71,6 +86,7 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
+        tvGreeting = findViewById(R.id.tvGreeting)
         tvPoints = findViewById(R.id.tvPoints)
         tvLevel = findViewById(R.id.tvLevel)
         progressLevel = findViewById(R.id.progressLevel)
@@ -126,31 +142,73 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // VERİTABANI BAŞLATMA
+    // HESAP BAZLI VERİTABANI BAŞLATMA
     private fun initializeDatabase() {
 
         lifecycleScope.launch {
 
             try {
 
+                val firebaseUser = auth.currentUser
+
+                if (firebaseUser == null) {
+                    openLoginActivity()
+                    return@launch
+                }
+
+                val uid = firebaseUser.uid
+
                 val userDao = database.userDao()
                 val taskDao = database.taskDao()
+                val badgeDao = database.badgeDao()
 
+                val previousUid = preferences.getString(
+                    ownerKey,
+                    null
+                )
+
+                // Önce buluttaki hesabın verilerini kontrol et.
+                val cloudRestored = FirestoreSync.restoreCloudData(
+                    database = database,
+                    uid = uid
+                )
+
+                if (!cloudRestored) {
+
+                    if (previousUid != uid) {
+
+                        taskDao.deleteAllTasks()
+                        badgeDao.deleteAllBadges()
+
+                        userDao.insertUser(
+                            User(
+                                id = 1,
+                                username = firebaseUser.displayName ?: "Kaşif",
+                                totalPoints = 0,
+                                completedTasks = 0,
+                                level = 1
+                            )
+                        )
+                    }
+                }
+
+                // Kullanıcı kaydı yoksa başlangıç oluştur.
                 var user = userDao.getUser()
 
                 if (user == null) {
 
                     user = User(
-                        totalPoints = 120,
-                        completedTasks = 0
+                        id = 1,
+                        username = firebaseUser.displayName ?: "Kaşif",
+                        totalPoints = 0,
+                        completedTasks = 0,
+                        level = 1
                     )
 
                     userDao.insertUser(user)
                 }
 
-                currentUser = user
-                totalPoints = user.totalPoints
-
+                // Eksik görevleri tamamla.
                 val defaultTasks = listOf(
                     Task(
                         id = 1,
@@ -219,19 +277,33 @@ class MainActivity : AppCompatActivity() {
                     it.isCompleted
                 }
 
-                currentUser = currentUser.copy(
+                currentUser = user.copy(
                     completedTasks = completedTasks
                 )
 
-                userDao.updateUser(currentUser)
-
                 totalPoints = currentUser.totalPoints
 
-                // Rozetleri kontrol et ve eksikleri oluştur.
+                // Ana sayfadaki kişisel karşılama mesajı.
+                updateGreeting()
+
+                userDao.insertUser(currentUser)
+
                 syncBadges()
 
-                // İlk Room -> Firestore aktarımı.
-                uploadInitialCloudData()
+                // Bu cihazdaki Room verisinin sahibini kaydet.
+                preferences.edit()
+                    .putString(ownerKey, uid)
+                    .apply()
+
+                if (!cloudRestored) {
+                    uploadInitialCloudData(uid)
+                } else {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Bulut hesabındaki ilerlemen geri yüklendi!",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
 
                 updateHomeTaskCards(tasks)
                 updateLevelUI()
@@ -242,28 +314,39 @@ class MainActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this@MainActivity,
-                    "Veritabanı hatası: ${e.message}",
+                    "Veri yükleme hatası: ${e.localizedMessage}",
                     Toast.LENGTH_LONG
                 ).show()
             }
         }
     }
 
-    // İLK BULUT AKTARIMI
-    private suspend fun uploadInitialCloudData() {
+    // KULLANICI ADIYLA KARŞILAMA MESAJI
+    private fun updateGreeting() {
 
-        val firebaseUser = FirebaseAuth.getInstance().currentUser
+        val firstNames = currentUser.username
+            .trim()
+            .split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+            .take(2)
 
-        if (firebaseUser == null) {
-            openLoginActivity()
-            return
+        val displayName = firstNames.joinToString(" ")
+
+        tvGreeting.text = if (displayName.isNotEmpty()) {
+            "Merhaba, $displayName! 👋"
+        } else {
+            "Merhaba! 👋"
         }
+    }
+
+    // İLK BULUT AKTARIMI
+    private suspend fun uploadInitialCloudData(uid: String) {
 
         try {
 
             val uploaded = FirestoreSync.uploadLocalDataIfCloudMissing(
                 database = database,
-                uid = firebaseUser.uid
+                uid = uid
             )
 
             if (uploaded) {
@@ -275,14 +358,13 @@ class MainActivity : AppCompatActivity() {
             } else {
                 Toast.makeText(
                     this,
-                    "Bulut hesabında mevcut veriler bulundu. Veriler korunuyor.",
+                    "Bulut hesabındaki mevcut veriler korundu.",
                     Toast.LENGTH_LONG
                 ).show()
             }
 
         } catch (e: Exception) {
 
-            // Bulut bağlantısı başarısız olsa da yerel oyun devam eder.
             Toast.makeText(
                 this,
                 "Bulut aktarımı yapılamadı. Yerel verilerin korunuyor: ${e.localizedMessage}",
@@ -371,6 +453,7 @@ class MainActivity : AppCompatActivity() {
                 if (user != null) {
                     currentUser = user
                     totalPoints = user.totalPoints
+                    updateGreeting()
                 }
 
                 completedTasks = tasks.count {
@@ -381,7 +464,7 @@ class MainActivity : AppCompatActivity() {
                     completedTasks = completedTasks
                 )
 
-                database.userDao().updateUser(currentUser)
+                database.userDao().insertUser(currentUser)
 
                 syncBadges()
                 updateHomeTaskCards(tasks)
@@ -415,8 +498,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     // GÖREV KARTINA TIKLAMA
-    // XP doğrudan ana sayfadan verilmiyor.
-    // Kullanıcı QR doğrulaması için Görevler sayfasına yönlendiriliyor.
     private fun setupTask(taskView: TextView, task: Task) {
 
         taskView.isClickable = true

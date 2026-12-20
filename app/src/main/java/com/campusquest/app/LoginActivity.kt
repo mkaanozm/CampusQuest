@@ -16,6 +16,7 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.launch
@@ -24,10 +25,12 @@ class LoginActivity : AppCompatActivity() {
 
     private lateinit var auth: FirebaseAuth
 
+    private lateinit var etName: EditText
     private lateinit var etEmail: EditText
     private lateinit var etPassword: EditText
     private lateinit var etConfirmPassword: EditText
 
+    private lateinit var tilName: TextInputLayout
     private lateinit var tilConfirmPassword: TextInputLayout
 
     private lateinit var btnLogin: MaterialButton
@@ -44,10 +47,12 @@ class LoginActivity : AppCompatActivity() {
 
         auth = FirebaseAuth.getInstance()
 
+        etName = findViewById(R.id.etName)
         etEmail = findViewById(R.id.etEmail)
         etPassword = findViewById(R.id.etPassword)
         etConfirmPassword = findViewById(R.id.etConfirmPassword)
 
+        tilName = findViewById(R.id.tilName)
         tilConfirmPassword = findViewById(R.id.tilConfirmPassword)
 
         btnLogin = findViewById(R.id.btnLogin)
@@ -75,14 +80,20 @@ class LoginActivity : AppCompatActivity() {
             if (isRegisterMode) {
                 btnLogin.text = "Hesap Oluştur"
                 tvRegister.text = "Giriş Yap"
+
+                tilName.visibility = View.VISIBLE
                 tilConfirmPassword.visibility = View.VISIBLE
                 tvForgotPassword.visibility = View.GONE
+
             } else {
                 btnLogin.text = "Giriş Yap"
                 tvRegister.text = "Kayıt Ol"
+
+                tilName.visibility = View.GONE
                 tilConfirmPassword.visibility = View.GONE
                 tvForgotPassword.visibility = View.VISIBLE
 
+                etName.text.clear()
                 etConfirmPassword.text.clear()
             }
         }
@@ -96,6 +107,9 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
+    private fun getName(): String =
+        etName.text.toString().trim()
+
     private fun getEmail(): String =
         etEmail.text.toString().trim()
 
@@ -103,8 +117,23 @@ class LoginActivity : AppCompatActivity() {
         etPassword.text.toString()
 
     private fun validateInputs(): Boolean {
+
         val email = getEmail()
         val password = getPassword()
+
+        if (isRegisterMode) {
+            val name = getName()
+
+            if (name.isEmpty()) {
+                etName.error = "Ad ve soyadını gir."
+                return false
+            }
+
+            if (name.length < 3) {
+                etName.error = "Ad soyad en az 3 karakter olmalı."
+                return false
+            }
+        }
 
         if (email.isEmpty()) {
             etEmail.error = "E-posta adresini gir."
@@ -122,6 +151,7 @@ class LoginActivity : AppCompatActivity() {
         }
 
         if (isRegisterMode) {
+
             val confirmPassword = etConfirmPassword.text.toString()
 
             if (confirmPassword.isEmpty()) {
@@ -139,15 +169,18 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun loginWithEmail() {
+
         if (!validateInputs()) return
 
         setLoading(true)
 
         auth.signInWithEmailAndPassword(getEmail(), getPassword())
             .addOnCompleteListener { task ->
+
                 setLoading(false)
 
                 if (task.isSuccessful) {
+
                     Toast.makeText(
                         this,
                         "Giriş başarılı!",
@@ -155,7 +188,9 @@ class LoginActivity : AppCompatActivity() {
                     ).show()
 
                     openMainActivity()
+
                 } else {
+
                     Toast.makeText(
                         this,
                         task.exception?.localizedMessage ?: "Giriş başarısız.",
@@ -166,23 +201,62 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun registerWithEmail() {
+
         if (!validateInputs()) return
 
         setLoading(true)
 
         auth.createUserWithEmailAndPassword(getEmail(), getPassword())
             .addOnCompleteListener { task ->
-                setLoading(false)
 
                 if (task.isSuccessful) {
-                    Toast.makeText(
-                        this,
-                        "Hesabın başarıyla oluşturuldu!",
-                        Toast.LENGTH_SHORT
-                    ).show()
 
-                    openMainActivity()
+                    val firebaseUser = auth.currentUser
+
+                    if (firebaseUser == null) {
+                        setLoading(false)
+                        Toast.makeText(
+                            this,
+                            "Kullanıcı bilgileri alınamadı.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        return@addOnCompleteListener
+                    }
+
+                    val profileUpdates =
+                        UserProfileChangeRequest.Builder()
+                            .setDisplayName(getName())
+                            .build()
+
+                    firebaseUser.updateProfile(profileUpdates)
+                        .addOnCompleteListener { profileTask ->
+
+                            setLoading(false)
+
+                            if (profileTask.isSuccessful) {
+
+                                Toast.makeText(
+                                    this,
+                                    "Hoş geldin, ${getName()}!",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+
+                                openMainActivity()
+
+                            } else {
+
+                                Toast.makeText(
+                                    this,
+                                    "Profil adı kaydedilemedi: ${profileTask.exception?.localizedMessage}",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+
                 } else {
+
+                    setLoading(false)
+
                     Toast.makeText(
                         this,
                         task.exception?.localizedMessage ?: "Kayıt başarısız.",
@@ -193,6 +267,7 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun resetPassword() {
+
         val email = getEmail()
 
         if (email.isEmpty()) {
@@ -202,13 +277,17 @@ class LoginActivity : AppCompatActivity() {
 
         auth.sendPasswordResetEmail(email)
             .addOnCompleteListener { task ->
+
                 if (task.isSuccessful) {
+
                     Toast.makeText(
                         this,
                         "Şifre sıfırlama bağlantısı e-postana gönderildi.",
                         Toast.LENGTH_LONG
                     ).show()
+
                 } else {
+
                     Toast.makeText(
                         this,
                         task.exception?.localizedMessage
@@ -220,8 +299,11 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun signInWithGoogle() {
+
         lifecycleScope.launch {
+
             try {
+
                 val googleIdOption = GetGoogleIdOption.Builder()
                     .setFilterByAuthorizedAccounts(false)
                     .setServerClientId(
@@ -249,6 +331,7 @@ class LoginActivity : AppCompatActivity() {
                     credential.type ==
                     GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
                 ) {
+
                     val googleCredential =
                         GoogleIdTokenCredential.createFrom(credential.data)
 
@@ -260,7 +343,9 @@ class LoginActivity : AppCompatActivity() {
 
                     auth.signInWithCredential(firebaseCredential)
                         .addOnCompleteListener { task ->
+
                             if (task.isSuccessful) {
+
                                 Toast.makeText(
                                     this@LoginActivity,
                                     "Google girişi başarılı!",
@@ -268,7 +353,9 @@ class LoginActivity : AppCompatActivity() {
                                 ).show()
 
                                 openMainActivity()
+
                             } else {
+
                                 Toast.makeText(
                                     this@LoginActivity,
                                     task.exception?.localizedMessage
@@ -277,7 +364,9 @@ class LoginActivity : AppCompatActivity() {
                                 ).show()
                             }
                         }
+
                 } else {
+
                     Toast.makeText(
                         this@LoginActivity,
                         "Google hesabı doğrulanamadı.",
@@ -286,12 +375,15 @@ class LoginActivity : AppCompatActivity() {
                 }
 
             } catch (e: GetCredentialException) {
+
                 Toast.makeText(
                     this@LoginActivity,
                     "Google girişi başarısız: ${e.localizedMessage}",
                     Toast.LENGTH_LONG
                 ).show()
+
             } catch (e: Exception) {
+
                 Toast.makeText(
                     this@LoginActivity,
                     "Bir hata oluştu: ${e.localizedMessage}",
@@ -302,8 +394,10 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun setLoading(loading: Boolean) {
+
         btnLogin.isEnabled = !loading
         btnGoogleLogin.isEnabled = !loading
+        tvRegister.isEnabled = !loading
 
         btnLogin.text = if (loading) {
             "Lütfen bekle..."

@@ -12,8 +12,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.campusquest.app.data.AppDatabase
+import com.campusquest.app.data.Badge
 import com.campusquest.app.data.User
 import com.campusquest.app.data.Task
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
 class TasksActivity : AppCompatActivity() {
@@ -47,7 +49,7 @@ class TasksActivity : AppCompatActivity() {
         8 to R.id.tvTask8Status
     )
 
-    // QR tarayıcı sonucunu yakala
+    // QR tarayıcı sonucu
     private val qrScannerLauncher =
         registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
@@ -184,7 +186,6 @@ class TasksActivity : AppCompatActivity() {
         card.isClickable = true
         card.isFocusable = true
 
-        // Normal dokunma
         card.setOnClickListener {
 
             if (isSaving || selectedTaskId != null) {
@@ -204,7 +205,7 @@ class TasksActivity : AppCompatActivity() {
             }
         }
 
-        // TEST MODU: Uzun basınca QR tarayıcı açılır
+        // TEST MODU: Uzun basınca QR tarayıcı açılır.
         card.setOnLongClickListener {
 
             if (!isSaving && selectedTaskId == null) {
@@ -278,7 +279,89 @@ class TasksActivity : AppCompatActivity() {
         }
     }
 
-    // DOĞRULANAN GÖREVİ TAMAMLA VE XP VER
+    // ROZETLERİ KONTROL ET
+    private suspend fun updateBadges(
+        completedCount: Int,
+        totalPoints: Int
+    ) {
+
+        val badgeDao = database.badgeDao()
+
+        val defaultBadges = listOf(
+            Badge(
+                id = 1,
+                title = "İlk Adım",
+                description = "İlk kampüs görevini tamamla."
+            ),
+            Badge(
+                id = 2,
+                title = "Kampüs Kaşifi",
+                description = "3 kampüs görevini tamamla."
+            ),
+            Badge(
+                id = 3,
+                title = "Usta Kaşif",
+                description = "5 kampüs görevini tamamla."
+            ),
+            Badge(
+                id = 4,
+                title = "XP Avcısı",
+                description = "250 XP kazan."
+            ),
+            Badge(
+                id = 5,
+                title = "Kampüs Ustası",
+                description = "8 görevin tamamını bitir."
+            ),
+            Badge(
+                id = 6,
+                title = "Efsane Kaşif",
+                description = "450 XP kazan."
+            )
+        )
+
+        badgeDao.insertBadges(defaultBadges)
+
+        val conditions = mapOf(
+            1 to (completedCount >= 1),
+            2 to (completedCount >= 3),
+            3 to (completedCount >= 5),
+            4 to (totalPoints >= 250),
+            5 to (completedCount >= 8),
+            6 to (totalPoints >= 450)
+        )
+
+        val savedBadges = badgeDao.getAllBadges()
+
+        savedBadges.forEach { badge ->
+
+            val shouldUnlock = conditions[badge.id] == true
+
+            if (shouldUnlock && !badge.isUnlocked) {
+
+                badgeDao.updateBadge(
+                    badge.copy(
+                        isUnlocked = true,
+                        unlockedAt = System.currentTimeMillis()
+                    )
+                )
+            }
+        }
+    }
+
+    // SEVİYE HESAPLA
+    private fun calculateLevel(totalPoints: Int): Int {
+
+        return when {
+            totalPoints >= 700 -> 5
+            totalPoints >= 450 -> 4
+            totalPoints >= 250 -> 3
+            totalPoints >= 100 -> 2
+            else -> 1
+        }
+    }
+
+    // GÖREVİ TAMAMLA, XP VER VE BULUTA AKTAR
     private fun completeTask(taskId: Int) {
 
         if (isSaving) return
@@ -304,18 +387,19 @@ class TasksActivity : AppCompatActivity() {
                     return@launch
                 }
 
-                // Tamamlanmış görevden tekrar XP kazanılamaz
+                // Tamamlanmış görevden tekrar XP kazanılamaz.
                 if (currentTask.isCompleted) {
 
                     Toast.makeText(
                         this@TasksActivity,
-                        "QR kod doğru ancak bu görev zaten tamamlanmış. XP tekrar verilmedi.",
+                        "Bu görev zaten tamamlanmış. XP tekrar verilmedi.",
                         Toast.LENGTH_LONG
                     ).show()
 
                     return@launch
                 }
 
+                // 1. Görevi yerel veritabanında tamamla.
                 val updatedTask = currentTask.copy(
                     isCompleted = true
                 )
@@ -329,6 +413,7 @@ class TasksActivity : AppCompatActivity() {
                     it.isCompleted
                 }
 
+                // 2. Kullanıcı XP bilgisini güncelle.
                 val userDao = database.userDao()
 
                 val user = userDao.getUser() ?: User(
@@ -336,13 +421,24 @@ class TasksActivity : AppCompatActivity() {
                     completedTasks = 0
                 )
 
+                val newTotalPoints =
+                    user.totalPoints + currentTask.points
+
                 val updatedUser = user.copy(
-                    totalPoints = user.totalPoints + currentTask.points,
-                    completedTasks = completedCount
+                    totalPoints = newTotalPoints,
+                    completedTasks = completedCount,
+                    level = calculateLevel(newTotalPoints)
                 )
 
-                userDao.updateUser(updatedUser)
+                userDao.insertUser(updatedUser)
 
+                // 3. Rozetleri kontrol et ve Room'a kaydet.
+                updateBadges(
+                    completedCount = completedCount,
+                    totalPoints = newTotalPoints
+                )
+
+                // 4. Ekranı güncelle.
                 updateProgress(updatedTasks)
 
                 val statusId = taskStatusIds[taskId]
@@ -352,11 +448,50 @@ class TasksActivity : AppCompatActivity() {
                     updateTaskStatus(statusView, updatedTask)
                 }
 
+                // 5. XP kazanımını bildir.
                 Toast.makeText(
                     this@TasksActivity,
                     "+${currentTask.points} XP kazandın!",
                     Toast.LENGTH_LONG
                 ).show()
+
+                // 6. Güncel verileri Firebase'e gönder.
+                val firebaseUser =
+                    FirebaseAuth.getInstance().currentUser
+
+                if (firebaseUser != null) {
+
+                    try {
+
+                        FirestoreSync.syncCurrentData(
+                            database = database,
+                            uid = firebaseUser.uid
+                        )
+
+                        Toast.makeText(
+                            this@TasksActivity,
+                            "İlerlemen buluta kaydedildi!",
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                    } catch (syncError: Exception) {
+
+                        // Yerel XP korunur.
+                        Toast.makeText(
+                            this@TasksActivity,
+                            "XP kaydedildi ancak bulut eşitlemesi başarısız: ${syncError.localizedMessage}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+
+                } else {
+
+                    Toast.makeText(
+                        this@TasksActivity,
+                        "Yerel ilerlemen kaydedildi. Bulut için giriş yapmalısın.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
 
             } catch (e: Exception) {
 
