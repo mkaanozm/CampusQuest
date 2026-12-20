@@ -1,5 +1,6 @@
 package com.campusquest.app
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
@@ -10,11 +11,13 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.campusquest.app.data.AppDatabase
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
 class ProfileActivity : AppCompatActivity() {
 
     private lateinit var database: AppDatabase
+    private lateinit var auth: FirebaseAuth
 
     private lateinit var tvProfileName: TextView
     private lateinit var tvProfileLevel: TextView
@@ -28,6 +31,9 @@ class ProfileActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_profile)
 
+        auth = FirebaseAuth.getInstance()
+        database = AppDatabase.getDatabase(this)
+
         val profileScroll = findViewById<android.widget.ScrollView>(
             R.id.profileScroll
         )
@@ -37,9 +43,7 @@ class ProfileActivity : AppCompatActivity() {
         val initialRight = profileScroll.paddingRight
         val initialBottom = profileScroll.paddingBottom
 
-        ViewCompat.setOnApplyWindowInsetsListener(
-            profileScroll
-        ) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(profileScroll) { view, insets ->
 
             val systemBars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars()
@@ -55,8 +59,6 @@ class ProfileActivity : AppCompatActivity() {
             insets
         }
 
-        database = AppDatabase.getDatabase(this)
-
         tvProfileName = findViewById(R.id.tvProfileName)
         tvProfileLevel = findViewById(R.id.tvProfileLevel)
         tvProfilePoints = findViewById(R.id.tvProfilePoints)
@@ -70,11 +72,7 @@ class ProfileActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnLogout)
             .setOnClickListener {
-                Toast.makeText(
-                    this,
-                    "Öğrenci giriş sistemi bir sonraki adımda eklenecek.",
-                    Toast.LENGTH_LONG
-                ).show()
+                logout()
             }
 
         loadProfile()
@@ -83,6 +81,25 @@ class ProfileActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         loadProfile()
+    }
+
+    private fun logout() {
+
+        auth.signOut()
+
+        Toast.makeText(
+            this,
+            "Başarıyla çıkış yapıldı.",
+            Toast.LENGTH_SHORT
+        ).show()
+
+        val intent = Intent(this, LoginActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+
+        startActivity(intent)
+        finish()
     }
 
     private fun loadProfile() {
@@ -95,9 +112,11 @@ class ProfileActivity : AppCompatActivity() {
                 val badges = database.badgeDao().getAllBadges()
 
                 val totalPoints = user?.totalPoints ?: 0
+
                 val completedTasks = tasks.count {
                     it.isCompleted
                 }
+
                 val unlockedBadges = badges.count {
                     it.isUnlocked
                 }

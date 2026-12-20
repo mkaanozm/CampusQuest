@@ -15,6 +15,7 @@ import com.campusquest.app.data.AppDatabase
 import com.campusquest.app.data.Badge
 import com.campusquest.app.data.Task
 import com.campusquest.app.data.User
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -35,6 +36,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Oturum kontrolü
+        if (FirebaseAuth.getInstance().currentUser == null) {
+            openLoginActivity()
+            return
+        }
 
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
@@ -73,6 +80,16 @@ class MainActivity : AppCompatActivity() {
 
         setupNavigation()
         initializeDatabase()
+    }
+
+    private fun openLoginActivity() {
+        val intent = Intent(this, LoginActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+
+        startActivity(intent)
+        finish()
     }
 
     override fun onResume() {
@@ -210,7 +227,12 @@ class MainActivity : AppCompatActivity() {
 
                 totalPoints = currentUser.totalPoints
 
+                // Rozetleri kontrol et ve eksikleri oluştur.
                 syncBadges()
+
+                // İlk Room -> Firestore aktarımı.
+                uploadInitialCloudData()
+
                 updateHomeTaskCards(tasks)
                 updateLevelUI()
 
@@ -224,6 +246,48 @@ class MainActivity : AppCompatActivity() {
                     Toast.LENGTH_LONG
                 ).show()
             }
+        }
+    }
+
+    // İLK BULUT AKTARIMI
+    private suspend fun uploadInitialCloudData() {
+
+        val firebaseUser = FirebaseAuth.getInstance().currentUser
+
+        if (firebaseUser == null) {
+            openLoginActivity()
+            return
+        }
+
+        try {
+
+            val uploaded = FirestoreSync.uploadLocalDataIfCloudMissing(
+                database = database,
+                uid = firebaseUser.uid
+            )
+
+            if (uploaded) {
+                Toast.makeText(
+                    this,
+                    "İlerlemen Firebase bulutuna aktarıldı!",
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                Toast.makeText(
+                    this,
+                    "Bulut hesabında mevcut veriler bulundu. Veriler korunuyor.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+
+        } catch (e: Exception) {
+
+            // Bulut bağlantısı başarısız olsa da yerel oyun devam eder.
+            Toast.makeText(
+                this,
+                "Bulut aktarımı yapılamadı. Yerel verilerin korunuyor: ${e.localizedMessage}",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
