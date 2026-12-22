@@ -13,7 +13,7 @@
         android:orientation="vertical"
         android:padding="20dp">
 
-        <!-- HEADER -->
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -23,7 +23,7 @@
             android:textStyle="bold"
             android:letterSpacing="0.12" />
 
-        <!-- BACK BUTTON -->
+
         <TextView
             android:id="@+id/btnBack"
             android:layout_width="wrap_content"
@@ -37,7 +37,7 @@
             android:clickable="true"
             android:focusable="true" />
 
-        <!-- PAGE TITLE -->
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -55,7 +55,7 @@
             android:textColor="@color/text_secondary"
             android:textSize="14sp" />
 
-        <!-- PROGRESS CARD -->
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -95,7 +95,7 @@
 
         </LinearLayout>
 
-        <!-- TASK LIST TITLE -->
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -105,7 +105,7 @@
             android:textSize="20sp"
             android:textStyle="bold" />
 
-        <!-- TASK 1 -->
+
         <LinearLayout
             android:id="@+id/taskCard1"
             android:layout_width="match_parent"
@@ -142,7 +142,7 @@
 
         </LinearLayout>
 
-        <!-- TASK 2 -->
+
         <LinearLayout
             android:id="@+id/taskCard2"
             android:layout_width="match_parent"
@@ -179,7 +179,7 @@
 
         </LinearLayout>
 
-        <!-- TASK 3 -->
+
         <LinearLayout
             android:id="@+id/taskCard3"
             android:layout_width="match_parent"
@@ -216,7 +216,7 @@
 
         </LinearLayout>
 
-        <!-- TASK 4 -->
+
         <LinearLayout
             android:id="@+id/taskCard4"
             android:layout_width="match_parent"
@@ -253,7 +253,7 @@
 
         </LinearLayout>
 
-        <!-- TASK 5 -->
+
         <LinearLayout
             android:id="@+id/taskCard5"
             android:layout_width="match_parent"
@@ -290,7 +290,7 @@
 
         </LinearLayout>
 
-        <!-- TASK 6 -->
+
         <LinearLayout
             android:id="@+id/taskCard6"
             android:layout_width="match_parent"
@@ -327,7 +327,7 @@
 
         </LinearLayout>
 
-        <!-- TASK 7 -->
+
         <LinearLayout
             android:id="@+id/taskCard7"
             android:layout_width="match_parent"
@@ -364,7 +364,7 @@
 
         </LinearLayout>
 
-        <!-- TASK 8 -->
+
         <LinearLayout
             android:id="@+id/taskCard8"
             android:layout_width="match_parent"
@@ -401,7 +401,7 @@
 
         </LinearLayout>
 
-        <!-- FOOTER -->
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

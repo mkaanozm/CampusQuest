@@ -42,7 +42,7 @@
             android:textSize="28sp"
             android:textStyle="bold"/>
 
-        <!-- PROFILE CARD -->
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -81,7 +81,7 @@
 
         </LinearLayout>
 
-        <!-- STATISTICS -->
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -169,7 +169,7 @@
 
         </LinearLayout>
 
-        <!-- BADGE STATISTICS -->
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -198,7 +198,7 @@
 
         </LinearLayout>
 
-        <!-- LOGOUT -->
+
         <Button
             android:id="@+id/btnLogout"
             android:layout_width="match_parent"

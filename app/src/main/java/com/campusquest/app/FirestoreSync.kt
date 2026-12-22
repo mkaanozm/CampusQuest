@@ -14,8 +14,7 @@ object FirestoreSync {
 
     private val firestore = FirebaseFirestore.getInstance()
 
-    // Buluttaki kullanıcı verilerini Room'a geri yükle.
-    // Belge yoksa false döndürür.
+
     suspend fun restoreCloudData(
         database: AppDatabase,
         uid: String
@@ -35,8 +34,7 @@ object FirestoreSync {
             return false
         }
 
-        // Önce bütün bulut verilerini oku ve doğrula.
-        // Doğrulama tamamlanmadan Room verilerine dokunma.
+
         val profile = snapshot.get("profile") as? Map<*, *>
             ?: throw IllegalStateException("Bulut profil verisi bulunamadı.")
 

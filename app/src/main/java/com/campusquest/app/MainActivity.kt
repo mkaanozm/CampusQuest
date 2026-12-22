@@ -116,7 +116,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ALT MENÜ
+
     private fun setupNavigation() {
 
         findViewById<TextView>(R.id.navHome).setOnClickListener {
@@ -142,7 +142,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // HESAP BAZLI VERİTABANI BAŞLATMA
+
     private fun initializeDatabase() {
 
         lifecycleScope.launch {
@@ -167,7 +167,7 @@ class MainActivity : AppCompatActivity() {
                     null
                 )
 
-                // Önce buluttaki hesabın verilerini kontrol et.
+
                 val cloudRestored = FirestoreSync.restoreCloudData(
                     database = database,
                     uid = uid
@@ -192,7 +192,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                // Kullanıcı kaydı yoksa başlangıç oluştur.
+
                 var user = userDao.getUser()
 
                 if (user == null) {
@@ -208,7 +208,7 @@ class MainActivity : AppCompatActivity() {
                     userDao.insertUser(user)
                 }
 
-                // Eksik görevleri tamamla.
+
                 val defaultTasks = listOf(
                     Task(
                         id = 1,
@@ -283,14 +283,14 @@ class MainActivity : AppCompatActivity() {
 
                 totalPoints = currentUser.totalPoints
 
-                // Ana sayfadaki kişisel karşılama mesajı.
+
                 updateGreeting()
 
                 userDao.insertUser(currentUser)
 
                 syncBadges()
 
-                // Bu cihazdaki Room verisinin sahibini kaydet.
+
                 preferences.edit()
                     .putString(ownerKey, uid)
                     .apply()
@@ -321,7 +321,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // KULLANICI ADIYLA KARŞILAMA MESAJI
+
     private fun updateGreeting() {
 
         val firstNames = currentUser.username
@@ -339,7 +339,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // İLK BULUT AKTARIMI
+
     private suspend fun uploadInitialCloudData(uid: String) {
 
         try {
@@ -373,7 +373,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ROZETLERİ SENKRONİZE ET
+
     private suspend fun syncBadges() {
 
         val badgeDao = database.badgeDao()
@@ -440,7 +440,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ANA SAYFAYI YENİLE
+
     private fun refreshHomeData() {
 
         lifecycleScope.launch {
@@ -481,7 +481,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ANA SAYFA GÖREV KARTLARI
+
     private fun updateHomeTaskCards(tasks: List<Task>) {
 
         tasks.firstOrNull { it.id == 1 }?.let {
@@ -497,7 +497,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // GÖREV KARTINA TIKLAMA
+
     private fun setupTask(taskView: TextView, task: Task) {
 
         taskView.isClickable = true
@@ -522,7 +522,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // SEVİYE VE İLERLEME
+
     private fun updateLevelUI() {
 
         tvPoints.text = "$totalPoints XP ⭐"

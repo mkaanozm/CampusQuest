@@ -96,7 +96,7 @@ class AchievementsActivity : AppCompatActivity() {
 
                 badgeDao.insertBadges(defaultBadges)
 
-                // Her rozetin kazanılma koşulu.
+
                 val conditions = mapOf(
                     1 to (completedTasks >= 1),
                     2 to (completedTasks >= 3),
@@ -108,7 +108,7 @@ class AchievementsActivity : AppCompatActivity() {
 
                 val savedBadges = badgeDao.getAllBadges()
 
-                // Kazanılan rozetleri kalıcı olarak kaydet.
+
                 savedBadges.forEach { badge ->
 
                     val shouldUnlock =
@@ -125,7 +125,7 @@ class AchievementsActivity : AppCompatActivity() {
                     }
                 }
 
-                // Güncel rozetleri tekrar oku.
+
                 val updatedBadges = badgeDao.getAllBadges()
 
                 val badgeViews = mapOf(

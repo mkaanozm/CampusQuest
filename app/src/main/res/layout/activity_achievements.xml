@@ -17,7 +17,7 @@
         android:paddingTop="24dp"
         android:paddingBottom="28dp">
 
-        <!-- HEADER -->
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -27,7 +27,7 @@
             android:textStyle="bold"
             android:letterSpacing="0.12"/>
 
-        <!-- BACK BUTTON -->
+
         <TextView
             android:id="@+id/btnBack"
             android:layout_width="wrap_content"
@@ -39,7 +39,7 @@
             android:textSize="14sp"
             android:textStyle="bold"/>
 
-        <!-- TITLE -->
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -57,7 +57,7 @@
             android:textColor="@color/text_secondary"
             android:textSize="14sp"/>
 
-        <!-- PROGRESS CARD -->
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -97,7 +97,7 @@
 
         </LinearLayout>
 
-        <!-- BADGES TITLE -->
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -107,7 +107,7 @@
             android:textSize="20sp"
             android:textStyle="bold"/>
 
-        <!-- BADGE 1 -->
+
         <LinearLayout
             android:id="@+id/badgeExplorer"
             android:layout_width="match_parent"
@@ -160,7 +160,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- BADGE 2 -->
+
         <LinearLayout
             android:id="@+id/badgeExplorer3"
             android:layout_width="match_parent"
@@ -213,7 +213,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- BADGE 3 -->
+
         <LinearLayout
             android:id="@+id/badgeExplorer5"
             android:layout_width="match_parent"
@@ -266,7 +266,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- BADGE 4 -->
+
         <LinearLayout
             android:id="@+id/badgeCollector"
             android:layout_width="match_parent"
@@ -319,7 +319,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- BADGE 5 -->
+
         <LinearLayout
             android:id="@+id/badgeMaster"
             android:layout_width="match_parent"
@@ -372,7 +372,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- BADGE 6 -->
+
         <LinearLayout
             android:id="@+id/badgeVeteran"
             android:layout_width="match_parent"
@@ -425,7 +425,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- FOOTER -->
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

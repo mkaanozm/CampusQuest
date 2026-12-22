@@ -49,7 +49,7 @@ class TasksActivity : AppCompatActivity() {
         8 to R.id.tvTask8Status
     )
 
-    // QR tarayıcı sonucu
+
     private val qrScannerLauncher =
         registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
@@ -134,7 +134,7 @@ class TasksActivity : AppCompatActivity() {
         }
     }
 
-    // GÖREVLERİ YÜKLE
+
     private fun loadTasks() {
 
         lifecycleScope.launch {
@@ -159,7 +159,7 @@ class TasksActivity : AppCompatActivity() {
         }
     }
 
-    // İLERLEME DURUMU
+
     private fun updateProgress(tasks: List<Task>) {
 
         val completedCount = tasks.count {
@@ -172,7 +172,7 @@ class TasksActivity : AppCompatActivity() {
         taskProgressBar.progress = completedCount.coerceIn(0, 8)
     }
 
-    // GÖREV KARTLARINI AYARLA
+
     private fun setupTaskCard(task: Task) {
 
         val cardId = taskCardIds[task.id] ?: return
@@ -205,7 +205,7 @@ class TasksActivity : AppCompatActivity() {
             }
         }
 
-        // TEST MODU: Uzun basınca QR tarayıcı açılır.
+
         card.setOnLongClickListener {
 
             if (!isSaving && selectedTaskId == null) {
@@ -216,7 +216,7 @@ class TasksActivity : AppCompatActivity() {
         }
     }
 
-    // QR TARAYICIYI AÇ
+
     private fun openQrScanner(taskId: Int) {
 
         selectedTaskId = taskId
@@ -229,7 +229,7 @@ class TasksActivity : AppCompatActivity() {
         qrScannerLauncher.launch(intent)
     }
 
-    // QR KODUNU DOĞRULA
+
     private fun validateQrCode(
         taskId: Int,
         scannedCode: String
@@ -257,7 +257,7 @@ class TasksActivity : AppCompatActivity() {
         }
     }
 
-    // GÖREV DURUMUNU GÜNCELLE
+
     private fun updateTaskStatus(
         statusView: TextView,
         task: Task
@@ -279,7 +279,7 @@ class TasksActivity : AppCompatActivity() {
         }
     }
 
-    // ROZETLERİ KONTROL ET
+
     private suspend fun updateBadges(
         completedCount: Int,
         totalPoints: Int
@@ -349,7 +349,7 @@ class TasksActivity : AppCompatActivity() {
         }
     }
 
-    // SEVİYE HESAPLA
+
     private fun calculateLevel(totalPoints: Int): Int {
 
         return when {
@@ -361,7 +361,7 @@ class TasksActivity : AppCompatActivity() {
         }
     }
 
-    // GÖREVİ TAMAMLA, XP VER VE BULUTA AKTAR
+
     private fun completeTask(taskId: Int) {
 
         if (isSaving) return
@@ -399,7 +399,7 @@ class TasksActivity : AppCompatActivity() {
                     return@launch
                 }
 
-                // 1. Görevi yerel veritabanında tamamla.
+
                 val updatedTask = currentTask.copy(
                     isCompleted = true
                 )
@@ -413,7 +413,7 @@ class TasksActivity : AppCompatActivity() {
                     it.isCompleted
                 }
 
-                // 2. Kullanıcı XP bilgisini güncelle.
+
                 val userDao = database.userDao()
 
                 val user = userDao.getUser() ?: User(
@@ -432,13 +432,13 @@ class TasksActivity : AppCompatActivity() {
 
                 userDao.insertUser(updatedUser)
 
-                // 3. Rozetleri kontrol et ve Room'a kaydet.
+
                 updateBadges(
                     completedCount = completedCount,
                     totalPoints = newTotalPoints
                 )
 
-                // 4. Ekranı güncelle.
+
                 updateProgress(updatedTasks)
 
                 val statusId = taskStatusIds[taskId]
@@ -448,14 +448,14 @@ class TasksActivity : AppCompatActivity() {
                     updateTaskStatus(statusView, updatedTask)
                 }
 
-                // 5. XP kazanımını bildir.
+
                 Toast.makeText(
                     this@TasksActivity,
                     "+${currentTask.points} XP kazandın!",
                     Toast.LENGTH_LONG
                 ).show()
 
-                // 6. Güncel verileri Firebase'e gönder.
+
                 val firebaseUser =
                     FirebaseAuth.getInstance().currentUser
 
